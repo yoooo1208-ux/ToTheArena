@@ -19,6 +19,7 @@ OUTDIR = sys.argv[2] if len(sys.argv) > 2 else HERE
 TEMPLATE = os.path.join(HERE, "template.html")
 
 REGIME_DATE = pd.Timestamp("2026-08-10")   # 處置新制實施日
+REGIME2_DATE = pd.Timestamp("2026-12-18")  # 注意門檻放寬（第一款 35%、刪除價差條款）、可暫停處置
 ANALYSIS_START = pd.Timestamp("2016-03-01")
 # 處置後是否把「已用於處置」的注意紀錄歸零（RESET_AFTER_DISPOSAL）
 RESET_AFTER_DISPOSAL = os.environ.get("RESET_AFTER_DISPOSAL", "1") == "1"
@@ -69,6 +70,22 @@ STOCKS = list(C.columns)
 SPOS = {s: i for i, s in enumerate(STOCKS)}
 LAST = DATES[-1]
 log("價格", C.shape, DATES[0].date(), "~", LAST.date())
+
+# 大盤（加權指數）均線：在完整指數歷史上算，再對齊到個股交易日；1＝收盤在均線之上、0＝之下、-1＝資料不足
+MKT_MA = [5, 10, 20, 50, 60, 100, 120, 200, 240]
+MKT = None
+_tx = rd("taiex.csv.gz", index_col=0)
+if _tx is not None:
+    _tx.index = pd.to_datetime(_tx.index)
+    _tc = _tx.iloc[:, 0].astype(float).sort_index()
+    MKT = {"c": [None if pd.isna(x) else round(float(x), 2) for x in _tc.reindex(DATES).ffill()], "above": {}}
+    for _n in MKT_MA:
+        _ma = _tc.rolling(_n, min_periods=_n).mean()
+        _ab = (_tc >= _ma).astype(int).where(_ma.notna(), -1).reindex(DATES).ffill().fillna(-1).astype(int)
+        MKT["above"][str(_n)] = "".join("x" if v < 0 else str(v) for v in _ab)
+    log("大盤指數", _tc.index.min().date(), "~", _tc.index.max().date())
+else:
+    log("沒有 taiex.csv.gz，跳過大盤濾網")
 
 
 def date_to_idx(d, side="left"):
@@ -407,6 +424,73 @@ hit = sum((int(i), int(j)) in trigT for i, j in zip(pi, pj))
 DIAG = dict(pred=int(len(pi)), hit=int(hit))
 log("反向檢查：模型預測觸發", len(pi), "其中實際處置", hit)
 
+# ---------------------------------------------------------------- 模型觸發（不依賴實際處置公告的選股名單）
+# 只用注意股紀錄，照四條規則自己判定「應觸發處置」的日子 T；歸零也用模型自己的觸發日，
+# 所以就算之後沒有處置公告，名單一樣算得出來。
+log("計算模型觸發日...")
+RI_IDX = date_to_idx(REGIME_DATE)
+SECOND_WIN = int(os.environ.get("SECOND_WIN", "30"))   # 前次（模型）處置結束後幾個營業日內再觸發 → 視為再次
+mlo = np.full(NS, -1, np.int32)
+m_r1 = np.zeros(NS, np.int16); m_ra = np.zeros(NS, np.int16)
+mtrig = []
+# 對照組：前一天已「差 1 次」（模型狀態），隔天 T 卻沒觸發 → 熱度相近但沒進處置。每段聽牌只取第一次沒觸發的那天
+ctrig = []
+prev_nf = np.zeros(NS, np.int16); in_streak = np.zeros(NS, bool)
+for i in range(NDATE):
+    valid = i > mlo
+    a = N_any[i].astype(np.int16) * valid; b = N_c1[i].astype(np.int16) * valid
+    m_r1 = (m_r1 + 1) * b; m_ra = (m_ra + 1) * a
+    c10_ = wsum(i, 10, mlo); c30_ = wsum(i, 30, mlo)
+    p = (m_r1 >= 3) * 1 + (m_ra >= 5) * 2 + ((c10_ >= 6) & (a > 0)) * 4 + ((c30_ >= 12) & (a > 0)) * 8
+    for j in np.nonzero((prev_nf > 0) & (p == 0) & ~in_streak)[0]:
+        ctrig.append((i, int(j), int(prev_nf[j])))
+        in_streak[j] = True
+    for j in np.nonzero(p)[0]:
+        mtrig.append((i, int(j), int(p[j])))
+        mlo[j] = i; m_r1[j] = 0; m_ra[j] = 0
+    c9_ = wsum(i, 9, mlo); c29_ = wsum(i, 29, mlo)
+    nf = ((m_r1 >= 2) * 1 + (m_ra >= 4) * 2 + (c9_ >= 5) * 4 + (c29_ >= 11) * 8).astype(np.int16)
+    nf[p > 0] = 0
+    in_streak &= nf > 0
+    prev_nf = nf
+
+act_st = {}
+for _, e in ev.iterrows():
+    act_st.setdefault(SPOS[e.s], set()).add(int(e.sti))
+mtr = []
+prev_end = {}
+for i, j, p in mtrig:
+    per = 5 if i + 1 >= RI_IDX else 10
+    pe_ = prev_end.get(j)
+    order_ = 2 if pe_ is not None and i - pe_ <= SECOND_WIN else 1
+    prev_end[j] = i + per
+    if i < a0_ or np.isnan(C.values[i, j]):
+        continue
+    act = int(bool(act_st.get(j, set()) & {i + 1, i + 2}))
+    v20 = V.values[max(0, i - 19):i + 1, j]
+    v20 = np.nanmean(v20) / 1000.0 if np.any(~np.isnan(v20)) else np.nan
+    mtr.append([j, i, p, order_, per, act, int(in_disp[i, j]), None if np.isnan(v20) else int(round(v20))])
+mt_by = {}
+for i, j, p in mtrig:
+    mt_by.setdefault(j, []).append((i, 5 if i + 1 >= RI_IDX else 10))
+ctl = []
+for i, j, p in ctrig:
+    if i < a0_ or np.isnan(C.values[i, j]):
+        continue
+    per = 5 if i + 1 >= RI_IDX else 10
+    prev = [x for x in mt_by.get(j, []) if x[0] < i]
+    order_ = 2 if prev and i - (prev[-1][0] + prev[-1][1]) <= SECOND_WIN else 1
+    act = int(any(i < s_ <= i + per for s_ in act_st.get(j, ())))
+    v20 = V.values[max(0, i - 19):i + 1, j]
+    v20 = np.nanmean(v20) / 1000.0 if np.any(~np.isnan(v20)) else np.nan
+    ctl.append([j, i, p, order_, per, act, int(in_disp[i, j]), None if np.isnan(v20) else int(round(v20))])
+log("對照組（差1次但隔天沒觸發）", len(ctl), "其中持有期內實際進處置", sum(r[5] for r in ctl))
+n_act = sum(r[5] for r in mtr)
+n_ev = sum(1 for _, e in ev.iterrows() if e.st >= ANALYSIS_START and e.sti - 1 < NDATE)
+log("模型觸發", len(mtr), "其中實際也處置", n_act, "／實際處置事件", n_ev,
+    "第一次", sum(1 for r in mtr if r[3] == 1))
+MDIAG = dict(n=len(mtr), act=int(n_act), ev=int(n_ev))
+
 # ---------------------------------------------------------------- 輔助數列
 Cv = C.values; Ov = O.values; Hv = H.values; Lv = L.values; Vv = V.values
 with np.errstate(divide="ignore", invalid="ignore"):
@@ -426,6 +510,9 @@ need = {}  # 需要的價格區段 sid -> list of (a,b)
 def want(s, a, b):
     need.setdefault(s, []).append((max(0, a), min(NDATE - 1, b)))
 
+
+for r_ in mtr + ctl:
+    want(STOCKS[r_[0]], r_[1] - EVT_PRE, r_[1] + r_[4] + EVT_POST)
 
 signals = []
 ii, jj = np.nonzero(F1[a0:])
@@ -597,12 +684,13 @@ for s, segs in need.items():
         out.append([a, col(Ov), col(Hv), col(Lv), col(Cv)])
     px[int(j)] = out
 
-used = sorted(set([x[0] for x in signals] + [e["s"] for e in evo] + [f["s"] for f in fc] + list(px.keys())))
+used = sorted(set([x[0] for x in signals] + [e["s"] for e in evo] + [x[0] for x in mtr] + [x[0] for x in ctl] + [f["s"] for f in fc] + list(px.keys())))
 stocks_out = {int(j): [STOCKS[j]] + names.get(STOCKS[j], ["", ""])[:2] + [1 if STOCKS[j] in futset else 0] for j in used}
 
 payload = dict(
     meta=dict(generated=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"), last=str(LAST.date()),
               regime=str(REGIME_DATE.date()), regimeIdx=date_to_idx(REGIME_DATE),
+              regime2=str(REGIME2_DATE.date()), regime2Idx=date_to_idx(REGIME2_DATE),
               start=str(ANALYSIS_START.date()), reset=RESET_AFTER_DISPOSAL, coverage=cov,
               nAtt=int(len(att)), attLast=str(DATES[t].date()), priceLast=str(LAST.date()), diag=DIAG, countSet=sorted(COUNT_SET), hasFut=len(futset) > 0),
     dates=[d.strftime("%Y-%m-%d") for d in DATES],
@@ -612,6 +700,11 @@ payload = dict(
     ntcCols=["s", "t", "km", "c30", "f", "ind", "ret6", "v", "nxt"],
     notices=notices,
     events=evo,
+    mtrCols=["s", "t", "p", "o", "n", "act", "ind", "v"],
+    mtr=mtr,
+    ctl=ctl,
+    mdiag=MDIAG,
+    mkt=MKT,
     forecast=dict(t=t, rows=fc, cur=cur),
     px=px,
 )

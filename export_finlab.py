@@ -140,7 +140,10 @@ for key, fname in [("margin_transactions:融資今日餘額", "margin_long.csv.g
                    ("margin_transactions:融券限額", "margin_short_limit.csv.gz")]:
     save_wide(key, fname, "%.0f")
 
-# 5) 股票期貨標的（期交所目前清單）
+# 5) 大盤：加權指數收盤（大盤均線濾網用）
+save_wide("taiex_total_index:收盤指數", "taiex.csv.gz")
+
+# 6) 股票期貨標的（期交所目前清單）
 try:
     import re as _re
     import requests
