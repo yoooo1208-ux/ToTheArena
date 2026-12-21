@@ -644,7 +644,19 @@ for j, s in enumerate(STOCKS):
         dr = Cv[t - 4:t + 1, j] / Cv[t - 5:t, j] - 1
         dr6 = Cv[t - 5:t + 1, j] / Cv[t - 6:t, j] - 1
     av60 = np.nanmean(Vv[max(0, t - 59):t + 1, j]) / 1000.0
-    fc.append(dict(s=j, lv=1 if f1 else 2, f1=f1, f2=f2, r1=int(r1[t, j]), ra=int(ra[t, j]),
+    # 第二款除外情形（以明天 t+1 為觀察日）
+    # 三：最近 30 個營業日內曾因第一款公布注意 → 6 日累積漲幅需 > 25%（且與大盤差幅 ≥ 20%）
+    x3 = bool(N_c1[max(0, t - 28):t + 1, j].any())
+    # 四：最近 60 個營業日內最後一次處置僅因第二款 → 6 日累積漲幅需 > 10%（且差幅 ≥ 5%）
+    x4 = False
+    sts = [int(e_.sti) for e_ in ev[ev["s"] == s].itertuples() if t - 58 <= int(e_.sti) <= t + 1]
+    if sts:
+        a_ = max(sts)
+        ks_ = set()
+        for txt in att.loc[(att["_sid"] == s) & (att["_i"] >= a_ - 10) & (att["_i"] < a_), "_txt"]:
+            ks_ |= {k for k in kuan(txt) if 1 <= k <= 8}
+        x4 = ks_ == {2}
+    fc.append(dict(x3=x3, x4=x4,s=j, lv=1 if f1 else 2, f1=f1, f2=f2, r1=int(r1[t, j]), ra=int(ra[t, j]),
                    c10=int(c9[t, j]), c30=int(c29[t, j]), cl=float(Cv[t, j]),
                    k5=round(float(np.nansum(dr)) * 100, 2), s6=round(float(np.nansum(dr6)) * 100, 2),
                    b6=cpx(4), b30=cpx(28), b60=cpx(58), b90=cpx(88),

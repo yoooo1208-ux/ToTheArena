@@ -409,6 +409,7 @@ a.sidlink{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(
     <div class="tw"><table style="max-width:680px"><thead><tr><th>款別</th><th>上市</th><th>上櫃</th></tr></thead><tbody>
       <tr><td>第一款 6日漲跌幅（每日漲跌幅加總）</td><td>&gt;35%，且與大盤、同類股差幅 ≥30%</td><td>&gt;35%，且與大盤、同類股差幅 ≥30%</td></tr>
       <tr><td>第二款 30/60/90 日起迄漲幅</td><td>&gt;100% / 130% / 160%</td><td>&gt;100% / 140% / 160%</td></tr>
+      <tr><td colspan="3" class="mut" style="font-size:12px">第二款另需：當天收盤上漲；30 日內曾有第一款注意者，6 日累積漲幅需 &gt;25%；60 日內最後一次處置僅因第二款者，需 &gt;10%（除外情形三、四，2022 年起回測：上市準確率 38%→81%，涵蓋率 94.5%→92%）</td></tr>
       <tr><td>第三款 6日漲跌 + 量</td><td>&gt;25% 且量 ≥ 60日均量 5 倍</td><td>&gt;27% 且量 ≥ 60日均量 5 倍</td></tr>
       <tr><td>第四款 6日漲跌 + 週轉率</td><td>&gt;25% 且週轉率 ≥10%</td><td>&gt;27% 且週轉率 ≥5%</td></tr>
       <tr><td>第五款 6日漲跌 + 單一券商</td><td>&gt;25% 且單一券商 &gt;25%</td><td>&gt;27% 且單一券商 &gt;20%</td></tr>
@@ -1090,8 +1091,14 @@ function nextDayConds(r) {
   add(1, -1, `6日跌幅加總 < -${R.c1}%`, dnPx(cl, k5, R.c1), "", lethal1);
   // 第二款：30／60／90 日起迄漲幅超過門檻，且當天收盤必須比前一天上漲（收平或下跌不會列入）
   const upDay = upPx(cl, 0, 0);
-  const k2 = [[r.b30, 30, R.k2[0]], [r.b60, 60, R.k2[1]], [r.b90, 90, R.k2[2]]].filter(x => x[0]).map(([b, d, th]) => { const Pr = upPx(b, 0, th); return { d, th, Pr, P: Math.max(Pr, upDay) }; });
-  if (k2.length) { const m = k2.reduce((a, b) => a.P < b.P ? a : b); add(2, 1, `${m.d} 日漲幅 > ${m.th}%（起點 ${fmt(r[{ 30: "b30", 60: "b60", 90: "b90" }[m.d]])}${m.Pr < upDay ? `，漲幅已達標` : ""}）`, m.P, `且收盤須上漲（> 今收 ${fmt(cl)}）`, lethalOther); }
+  // 除外情形三（30 日內有第一款注意）→ 6 日累積須 > 25%；除外情形四（60 日內最後一次處置僅因第二款）→ 須 > 10%
+  const x6 = r.x3 ? 25 : r.x4 ? 10 : null, pX = x6 != null ? upPx(cl, k5, x6) : -Infinity;
+  const k2 = [[r.b30, 30, R.k2[0]], [r.b60, 60, R.k2[1]], [r.b90, 90, R.k2[2]]].filter(x => x[0]).map(([b, d, th]) => { const Pr = upPx(b, 0, th); return { d, th, Pr, P: Math.max(Pr, upDay, pX) }; });
+  if (k2.length) {
+    const m = k2.reduce((a, b) => a.P < b.P ? a : b);
+    const xNote = x6 != null ? `；${r.x3 ? "30 日內曾有第一款注意" : "60 日內最後一次處置僅因第二款"}，除外規定要求 6 日累積漲幅 > ${x6}%（且與大盤差幅 ≥ ${r.x3 ? 20 : 5}%）` : "";
+    add(2, 1, `${m.d} 日漲幅 > ${m.th}%（起點 ${fmt(r[{ 30: "b30", 60: "b60", 90: "b90" }[m.d]])}${m.Pr < Math.max(upDay, pX) ? `，漲幅已達標` : ""}）`, m.P, `且收盤須上漲（> 今收 ${fmt(cl)}）${xNote}`, lethalOther);
+  }
   const p3 = upPx(cl, k5, R.c3), p3d = dnPx(cl, k5, R.c3);
   const v5 = r.av60 ? Math.ceil(r.av60 * 5) : null, vt = r.sh ? Math.ceil(r.sh * R.tov / 100) : null;
   add(3, 1, `6日漲幅加總 > ${R.c3}%`, p3, v5 ? `且成交量 ≥ ${v5.toLocaleString()} 張（60 日均量 ${Math.round(r.av60).toLocaleString()} 張 × 5）` : "且成交量 ≥ 60 日均量 5 倍", lethalOther, v5);
