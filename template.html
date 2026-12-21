@@ -1088,8 +1088,10 @@ function nextDayConds(r) {
   add(1, 1, `6日漲幅加總 > ${R.c1}%（前 5 日已 ${fmt(k5)}%）`, p1, "", lethal1);
   if (r.b6 && R.c1a != null && R.gap != null) { const p1b = Math.max(upPx(cl, k5, R.c1a), ceilT(r.b6 + R.gap)); if (p1b < p1) add(1, 1, `6日漲幅加總 > ${R.c1a}% 且 6日價差 ≥ ${R.gap} 元（起點 ${fmt(r.b6)}）`, p1b, "", lethal1); }
   add(1, -1, `6日跌幅加總 < -${R.c1}%`, dnPx(cl, k5, R.c1), "", lethal1);
-  const k2 = [[r.b30, 30, R.k2[0]], [r.b60, 60, R.k2[1]], [r.b90, 90, R.k2[2]]].filter(x => x[0]).map(([b, d, th]) => ({ d, th, P: upPx(b, 0, th) }));
-  if (k2.length) { const m = k2.reduce((a, b) => a.P < b.P ? a : b); add(2, 1, `${m.d} 日漲幅 > ${m.th}%（起點 ${fmt(r[{ 30: "b30", 60: "b60", 90: "b90" }[m.d]])}）`, m.P, "", lethalOther); }
+  // 第二款：30／60／90 日起迄漲幅超過門檻，且當天收盤必須比前一天上漲（收平或下跌不會列入）
+  const upDay = upPx(cl, 0, 0);
+  const k2 = [[r.b30, 30, R.k2[0]], [r.b60, 60, R.k2[1]], [r.b90, 90, R.k2[2]]].filter(x => x[0]).map(([b, d, th]) => { const Pr = upPx(b, 0, th); return { d, th, Pr, P: Math.max(Pr, upDay) }; });
+  if (k2.length) { const m = k2.reduce((a, b) => a.P < b.P ? a : b); add(2, 1, `${m.d} 日漲幅 > ${m.th}%（起點 ${fmt(r[{ 30: "b30", 60: "b60", 90: "b90" }[m.d]])}${m.Pr < upDay ? `，漲幅已達標` : ""}）`, m.P, `且收盤須上漲（> 今收 ${fmt(cl)}）`, lethalOther); }
   const p3 = upPx(cl, k5, R.c3), p3d = dnPx(cl, k5, R.c3);
   const v5 = r.av60 ? Math.ceil(r.av60 * 5) : null, vt = r.sh ? Math.ceil(r.sh * R.tov / 100) : null;
   add(3, 1, `6日漲幅加總 > ${R.c3}%`, p3, v5 ? `且成交量 ≥ ${v5.toLocaleString()} 張（60 日均量 ${Math.round(r.av60).toLocaleString()} 張 × 5）` : "且成交量 ≥ 60 日均量 5 倍", lethalOther, v5);
