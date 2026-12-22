@@ -405,16 +405,16 @@ a.sidlink{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(
       <div class="rule"><b>10 日內 6 次</b><span>最近 10 個營業日有 6 日注意。前 9 日已有 5 次 → 聽牌</span></div>
       <div class="rule"><b>30 日內 12 次</b><span>最近 30 個營業日有 12 日注意。前 29 日已有 11 次 → 聽牌</span></div>
     </div>
-    <h3>注意股主要門檻（12/18 新制；其餘款別由公告反推驗證）</h3>
+    <h3>注意股主要門檻（12/18 新制；兩市標準一致，依證交所、櫃買中心 115.12.17 條文）</h3>
     <div class="tw"><table style="max-width:680px"><thead><tr><th>款別</th><th>上市</th><th>上櫃</th></tr></thead><tbody>
       <tr><td>第一款 6日漲跌幅（每日漲跌幅加總）</td><td>&gt;35%，且與大盤、同類股差幅 ≥30%</td><td>&gt;35%，且與大盤、同類股差幅 ≥30%</td></tr>
-      <tr><td>第二款 30/60/90 日起迄漲幅</td><td>&gt;100% / 130% / 160%</td><td>&gt;100% / 140% / 160%</td></tr>
+      <tr><td>第二款 30/60/90 日起迄漲幅</td><td>&gt;100% / 130% / 160%，且差幅 ≥85 / 110 / 135 個百分點</td><td>同上市</td></tr>
       <tr><td colspan="3" class="mut" style="font-size:12px">第二款另需：當天收盤上漲；30 日內曾有第一款注意者，6 日累積漲幅需 &gt;25%；60 日內最後一次處置僅因第二款者，需 &gt;10%（除外情形三、四，2022 年起回測：上市準確率 38%→81%，涵蓋率 94.5%→92%）</td></tr>
-      <tr><td>第三款 6日漲跌 + 量</td><td>&gt;25% 且量 ≥ 60日均量 5 倍</td><td>&gt;27% 且量 ≥ 60日均量 5 倍</td></tr>
-      <tr><td>第四款 6日漲跌 + 週轉率</td><td>&gt;25% 且週轉率 ≥10%</td><td>&gt;27% 且週轉率 ≥5%</td></tr>
-      <tr><td>第五款 6日漲跌 + 單一券商</td><td>&gt;25% 且單一券商 &gt;25%</td><td>&gt;27% 且單一券商 &gt;20%</td></tr>
-      <tr><td>第六款 估值 + 週轉</td><td>本益比 ≥60 或虧損、淨值比 ≥6、週轉率 ≥5%、量 ≥3,000 張，且淨值比 ≥ 產業 4 倍或單一券商／投資人 ≥10% 且 ≥1 億</td><td>同左，淨值比 ≥5、量 ≥2,000 張</td></tr>
-      <tr><td>第七款 融資券</td><td>6日 &gt;25%，前一日券資比 ≥20% 且為 6 日最低 4 倍、融資使用率 ≥25%、融券使用率 ≥15%</td><td>6日 &gt;27%，融券使用率 ≥10%，其餘同左</td></tr></tbody></table></div>
+      <tr><td>第三款 6日漲跌 + 量</td><td>&gt;25%、差幅 ≥20 個百分點，且量 ≥ 60日均量 5 倍</td><td>同上市</td></tr>
+      <tr><td>第四款 6日漲跌 + 週轉率</td><td>&gt;25%、差幅 ≥20 個百分點，且週轉率 ≥10%</td><td>同上市</td></tr>
+      <tr><td>第五款 6日漲跌 + 單一券商</td><td>&gt;25%、差幅 ≥20 個百分點，且單一券商 &gt;25%</td><td>同上市</td></tr>
+      <tr><td>第六款 估值 + 週轉</td><td>本益比 ≥60 或虧損、淨值比 ≥6、週轉率 ≥5%、量 ≥3,000 張，且淨值比 ≥ 產業 4 倍或單一券商／投資人 ≥10% 且 ≥1 億</td><td>同上市</td></tr>
+      <tr><td>第七款 融資券</td><td>6日 &gt;25%、差幅 ≥20 個百分點，前一日券資比 ≥20% 且為 6 日最低 4 倍、融資使用率 ≥25%、融券使用率 ≥15%</td><td>同上市</td></tr></tbody></table></div>
     <p>時間軸：聽牌日 t 收盤後確認狀態 → t+1 再被注意（觸發日 T）→ T 收盤後公告處置 → T+1 為處置第 1 天（D1）。</p>
     <h3>8/10 新制</h3>
     <div class="tw"><table style="max-width:560px"><thead><tr><th>項目</th><th>舊制</th><th>新制（2026-08-10 起）</th></tr></thead>
@@ -1057,10 +1057,11 @@ function renderOpt() {
 $("#oMetric").onchange = renderOpt; $("#oMin").onchange = renderOpt;
 
 // ============================================================ 今日預判
-// 交易所門檻（第一款依 2026-12-18 新制：上市、上櫃都 35%，刪除價差條款；其餘由 2025 年後注意公告反推驗證）
+// 交易所門檻（2026-12-18 新制，兩市第一～七款數字相同。上市：證交所「第四條異常標準之詳細數據及除外情形」115.12.17；上櫃：櫃買中心修正對照表，金管證交字第 11503619901 號）
+// gap＝與全體、同類股平均的差幅（百分點，兩者都要達到）；g2＝第二款 30/60/90 日差幅
 const RULE = {
-  "上市": { c1: 35, c1a: null, gap: null, c3: 25, tov: 10, brk: 25, k2: [100, 130, 160], pe6: 60, pb6: 6, vol6: 3000, ind6: 4, su7: 15 },
-  "上櫃": { c1: 35, c1a: null, gap: null, c3: 27, tov: 5, brk: 20, k2: [100, 140, 160], pe6: 60, pb6: 5, vol6: 2000, ind6: 2, su7: 10 },
+  "上市": { c1: 35, gap1: 30, c3: 25, gap3: 20, tov: 10, brk: 25, k2: [100, 130, 160], g2: [85, 110, 135], pe6: 60, pb6: 6, vol6: 3000, ind6: 4, su7: 15 },
+  "上櫃": { c1: 35, gap1: 30, c3: 25, gap3: 20, tov: 10, brk: 25, k2: [100, 130, 160], g2: [85, 110, 135], pe6: 60, pb6: 6, vol6: 3000, ind6: 4, su7: 15 },
 };
 const tickOf = p => p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5;
 const rnd = x => Math.round(x * 100) / 100;
@@ -1068,6 +1069,15 @@ function ceilT(x) { let t = tickOf(x), v = rnd(Math.ceil(x / t - 1e-7) * t); if 
 function floorT(x) { let t = tickOf(x), v = rnd(Math.floor(x / t + 1e-7) * t); if (tickOf(v) !== t) { t = tickOf(v); v = rnd(Math.floor(x / t + 1e-7) * t); } return v; }
 function upPx(cl, k5, th) { let P = ceilT(cl * (1 + (th - k5) / 100)); let g = 0; while (k5 + (P / cl - 1) * 100 <= th + 1e-9 && g++ < 5) P = rnd(P + tickOf(P)); return P; }
 function dnPx(cl, k5, th) { const raw = cl * (1 + (-th - k5) / 100); if (raw <= 0) return null; let P = floorT(raw); let g = 0; while (k5 + (P / cl - 1) * 100 >= -th - 1e-9 && g++ < 5) P = rnd(P - tickOf(P)); return P > 0 ? P : null; }
+// 差幅：r.ga = [[全體平均, 同類股平均], ...]（前 5 日加總、30、60、90 日）；明天的平均漲跌以 0% 估
+const gaOf = (r, i) => ((r.ga && r.ga[i]) || []).filter(x => x != null);
+const gapUp = (base, k, r, i, g) => { const a = gaOf(r, i); return a.length ? ceilT(base * (1 + (Math.max(...a) + g - k) / 100)) : -Infinity; };
+// 第二款除外情形三、四：與全體、同類股的差幅「均未達」才豁免，所以任一項達到就不豁免
+const gapUpAny = (base, k, r, i, g) => { const a = gaOf(r, i); return a.length ? ceilT(base * (1 + (Math.min(...a) + g - k) / 100)) : -Infinity; };
+const gapDn = (base, k, r, i, g) => { const a = gaOf(r, i); if (!a.length) return Infinity; const v = base * (1 + (Math.min(...a) - g - k) / 100); return v > 0 ? floorT(v) : null; };
+const upGap = (r, th, g) => Math.max(upPx(r.cl, r.k5, th), gapUp(r.cl, r.k5, r, 0, g));
+const dnGap = (r, th, g) => { const a = dnPx(r.cl, r.k5, th), b = gapDn(r.cl, r.k5, r, 0, g); return a == null || b == null ? null : Math.min(a, b); };
+function gapNote(r, i, g) { const [m, d] = (r.ga && r.ga[i]) || []; if (m == null) return ""; return `差幅 ≥ ${g} 個百分點：全體平均 ${fmt(m)}%、${d == null ? "免比同類股" : `同類股平均 ${fmt(d)}%`} → 漲幅需 ≥ ${fmt(Math.max(m, d ?? -Infinity) + g)}%`; }
 const FLAG_TXT = { 1: "連3日第1款", 2: "連5日", 4: "10日內6次", 8: "30日內12次" };
 function flagNames(f) { return Object.keys(FLAG_TXT).filter(k => f & k).map(k => FLAG_TXT[k]).join("、"); }
 const KN = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三"];
@@ -1085,25 +1095,23 @@ function nextDayConds(r) {
   const lethal1 = r.lv === 1, lethalOther = r.lv === 1 && anyPath;
   const C = [];
   const add = (k, dir, desc, P, extra, lethal, vol) => { if (P == null) return; const ok = dir > 0 ? P <= LU : P >= LD; C.push({ k, dir, desc, P, pct: (P / cl - 1) * 100, extra, ok, lethal, vol: vol ?? null }); };
-  const p1 = upPx(cl, k5, R.c1);
-  add(1, 1, `6日漲幅加總 > ${R.c1}%（前 5 日已 ${fmt(k5)}%）`, p1, "", lethal1);
-  if (r.b6 && R.c1a != null && R.gap != null) { const p1b = Math.max(upPx(cl, k5, R.c1a), ceilT(r.b6 + R.gap)); if (p1b < p1) add(1, 1, `6日漲幅加總 > ${R.c1a}% 且 6日價差 ≥ ${R.gap} 元（起點 ${fmt(r.b6)}）`, p1b, "", lethal1); }
-  add(1, -1, `6日跌幅加總 < -${R.c1}%`, dnPx(cl, k5, R.c1), "", lethal1);
+  add(1, 1, `6日漲幅加總 > ${R.c1}%（前 5 日已 ${fmt(k5)}%）`, upGap(r, R.c1, R.gap1), gapNote(r, 0, R.gap1), lethal1);
+  add(1, -1, `6日跌幅加總 < -${R.c1}%`, dnGap(r, R.c1, R.gap1), "", lethal1);
   // 第二款：30／60／90 日起迄漲幅超過門檻，且當天收盤必須比前一天上漲（收平或下跌不會列入）
   const upDay = upPx(cl, 0, 0);
   // 除外情形三（30 日內有第一款注意）→ 6 日累積須 > 25%；除外情形四（60 日內最後一次處置僅因第二款）→ 須 > 10%
-  const x6 = r.x3 ? 25 : r.x4 ? 10 : null, pX = x6 != null ? upPx(cl, k5, x6) : -Infinity;
-  const k2 = [[r.b30, 30, R.k2[0]], [r.b60, 60, R.k2[1]], [r.b90, 90, R.k2[2]]].filter(x => x[0]).map(([b, d, th]) => { const Pr = upPx(b, 0, th); return { d, th, Pr, P: Math.max(Pr, upDay, pX) }; });
+  const x6 = r.x3 ? 25 : r.x4 ? 10 : null, pX = x6 != null ? Math.max(upPx(cl, k5, x6), gapUpAny(cl, k5, r, 0, r.x3 ? 20 : 5)) : -Infinity;
+  const k2 = [[r.b30, 30, R.k2[0]], [r.b60, 60, R.k2[1]], [r.b90, 90, R.k2[2]]].map((x, i) => [...x, i]).filter(x => x[0]).map(([b, d, th, i]) => { const Pr = Math.max(upPx(b, 0, th), gapUp(b, 0, r, i + 1, R.g2[i])); return { d, th, Pr, P: Math.max(Pr, upDay, pX) }; });
   if (k2.length) {
     const m = k2.reduce((a, b) => a.P < b.P ? a : b);
-    const xNote = x6 != null ? `；${r.x3 ? "30 日內曾有第一款注意" : "60 日內最後一次處置僅因第二款"}，除外規定要求 6 日累積漲幅 > ${x6}%（且與大盤差幅 ≥ ${r.x3 ? 20 : 5}%）` : "";
+    const xNote = x6 != null ? `；${r.x3 ? "30 日內曾有第一款注意" : "60 日內最後一次處置僅因第二款"}，除外規定要求 6 日累積漲幅 > ${x6}%（且與全體或同類股差幅 ≥ ${r.x3 ? 20 : 5} 個百分點）` : "";
     add(2, 1, `${m.d} 日漲幅 > ${m.th}%（起點 ${fmt(r[{ 30: "b30", 60: "b60", 90: "b90" }[m.d]])}${m.Pr < Math.max(upDay, pX) ? `，漲幅已達標` : ""}）`, m.P, `且收盤須上漲（> 今收 ${fmt(cl)}）${xNote}`, lethalOther);
   }
-  const p3 = upPx(cl, k5, R.c3), p3d = dnPx(cl, k5, R.c3);
-  const v5 = r.av60 ? Math.ceil(r.av60 * 5) : null, vt = r.sh ? Math.ceil(r.sh * R.tov / 100) : null;
-  add(3, 1, `6日漲幅加總 > ${R.c3}%`, p3, v5 ? `且成交量 ≥ ${v5.toLocaleString()} 張（60 日均量 ${Math.round(r.av60).toLocaleString()} 張 × 5）` : "且成交量 ≥ 60 日均量 5 倍", lethalOther, v5);
-  add(4, 1, `6日漲幅加總 > ${R.c3}%`, p3, vt ? `且週轉率 ≥ ${R.tov}%（約 ${vt.toLocaleString()} 張）` : `且週轉率 ≥ ${R.tov}%`, lethalOther, vt);
-  add(5, 1, `6日漲幅加總 > ${R.c3}%`, p3, `且單一券商買或賣 > ${R.brk}% 成交量`, lethalOther);
+  const p3 = upGap(r, R.c3, R.gap3), p3d = dnGap(r, R.c3, R.gap3), g3 = gapNote(r, 0, R.gap3), g3x = g3 ? `；${g3}` : "";
+  const v5raw = r.av60 ? Math.ceil(r.av60 * 5) : null, v5 = v5raw == null ? null : Math.max(v5raw, 500, r.sh ? Math.ceil(r.sh * 0.001) : 0), vt = r.sh ? Math.ceil(r.sh * R.tov / 100) : null;
+  add(3, 1, `6日漲幅加總 > ${R.c3}%`, p3, v5 ? `且成交量 ≥ ${v5.toLocaleString()} 張（${v5 > v5raw ? "第三款最低成交量" : `60 日均量 ${Math.round(r.av60).toLocaleString()} 張 × 5`}）${g3x}` : "且成交量 ≥ 60 日均量 5 倍" + g3x, lethalOther, v5);
+  add(4, 1, `6日漲幅加總 > ${R.c3}%`, p3, vt ? `且週轉率 ≥ ${R.tov}%（約 ${vt.toLocaleString()} 張）${g3x}` : `且週轉率 ≥ ${R.tov}%${g3x}`, lethalOther, vt);
+  add(5, 1, `6日漲幅加總 > ${R.c3}%`, p3, `且單一券商買或賣 > ${R.brk}% 成交量、且逾 500 張${g3x}`, lethalOther);
   const vDn = [v5, vt].filter(x => x != null); add(3, -1, `6日跌幅加總 < -${R.c3}%`, p3d, "且量能／週轉率／券商條件（同上）", lethalOther, vDn.length ? Math.min(...vDn) : null);
   // 第六款：估值 + 週轉 + 量 +（產業PB倍數 或 單一券商/投資人）
   if (r.pb > 0) {
@@ -1203,7 +1211,7 @@ function fcDetail(r, nd, lv) {
       <p style="font-size:12px;margin:6px 0 0">${ordChip(nextOrd(r, lv || 1))} ${ordNote(nextOrd(r, lv || 1))}</p>
       ${hot ? `<p style="font-size:12px;margin:6px 0 0">若明天觸發：${dateAt(t + 2)} 起${nextOrd(r, 1).o === 2 ? "再次" : "第一次"}處置 5 個營業日，每 2 分鐘撮合</p>` : ""}</div>
     <div style="min-width:0"><h4>明天收盤後會被公布注意的條件（任一成立）</h4><div class="tw"><table class="cond"><thead><tr><th>款別</th><th>條件</th><th class="n">收盤價</th><th class="n">漲跌</th><th>結果</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="mut" style="font-size:12px;margin:6px 0 0">第六款的「單一券商／投資人買賣占比」盤後才知道，故標示為可能；第八款只適用 TDR 溢折價。第一款另需漲跌幅與大盤、同類股差幅達 30%（12/18 新制），第三～五款需差幅 20%，強勢股通常都符合。</p></div>
+      <p class="mut" style="font-size:12px;margin:6px 0 0">第六款的「單一券商／投資人買賣占比」盤後才知道，故標示為可能；第八款只適用 TDR 溢折價。觸發價已含差幅（第一款 30、第三～五及七款 20 個百分點，全體與同類股都要達到），以前一日的平均值估算、假設今天平均漲跌為 0%；同類股當天若大漲，實際門檻會更高。</p></div>
     <div><h4>計入中的注意紀錄</h4><ul class="hist">${hist || "<li class='mut'>無</li>"}</ul></div>
   </div>`;
 }

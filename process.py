@@ -629,6 +629,42 @@ def margin_at(i, j):
     l, ll, sh_, shl = fv(ML_, i, j), fv(MLL_, i, j), fv(MS_, i, j), fv(MSL_, i, j)
     ssr = sh_ / l * 100 if l and sh_ is not None and l > 0 else None
     return ssr, (l / ll * 100 if l is not None and ll else None), (sh_ / shl * 100 if sh_ is not None and shl else None)
+
+
+# 差幅用的平均值：同市場全體、同市場同產業的簡單平均（只算四碼普通股）
+# 6 日累積以「前 5 日每日漲跌幅加總」為底，30/60/90 日為起迄漲跌幅；明天的平均漲跌未知，網頁以 0% 估算
+def group_avgs(vals):
+    mk_, ind_ = {}, {}
+    for j_, s_ in enumerate(STOCKS):
+        if not re.fullmatch(r"\d{4}", s_) or not np.isfinite(vals[j_]):
+            continue
+        m_ = names.get(s_, ["", ""])[1]
+        mk_.setdefault(m_, []).append(vals[j_])
+        ind_.setdefault((m_, industry.get(s_, "")), []).append(vals[j_])
+    # 同類有價證券未達五種者不比同類股
+    return ({k: float(np.mean(v)) * 100 for k, v in mk_.items()},
+            {k: float(np.mean(v)) * 100 for k, v in ind_.items() if k[1] and len(v) >= 5})
+
+
+with np.errstate(invalid="ignore", divide="ignore"):
+    _d5 = Cv[t - 4:t + 1] / Cv[t - 5:t] - 1
+    _s5 = np.where(np.isfinite(_d5).any(axis=0), np.nansum(_d5, axis=0), np.nan)
+    AVGS = [group_avgs(_s5)] + [group_avgs(Cv[t] / Cv[t - k_] - 1) for k_ in (28, 58, 88)]
+
+
+def gap_base(j_):
+    """[[全體平均, 同類股平均], ...]，依序為前 5 日加總、30、60、90 日；本益比為負或 ≥ 60 者免比同類股（None）"""
+    s_ = STOCKS[j_]
+    m_ = names.get(s_, ["", ""])[1]
+    pe_ = fv(PE_, t, j_)
+    skip = PE_ is not None and (pe_ is None or pe_ <= 0 or pe_ >= 60)
+    out_ = []
+    for a_, b_ in AVGS:
+        x_, y_ = a_.get(m_), None if skip else b_.get((m_, industry.get(s_, "")))
+        out_.append([None if x_ is None else round(x_, 2), None if y_ is None else round(y_, 2)])
+    return out_
+
+
 for j, s in enumerate(STOCKS):
     if in_disp[t, j] and F1[t, j] == 0:
         continue
@@ -656,7 +692,7 @@ for j, s in enumerate(STOCKS):
         for txt in att.loc[(att["_sid"] == s) & (att["_i"] >= a_ - 10) & (att["_i"] < a_), "_txt"]:
             ks_ |= {k for k in kuan(txt) if 1 <= k <= 8}
         x4 = ks_ == {2}
-    fc.append(dict(x3=x3, x4=x4,s=j, lv=1 if f1 else 2, f1=f1, f2=f2, r1=int(r1[t, j]), ra=int(ra[t, j]),
+    fc.append(dict(x3=x3, x4=x4, ga=gap_base(j), s=j, lv=1 if f1 else 2, f1=f1, f2=f2, r1=int(r1[t, j]), ra=int(ra[t, j]),
                    c10=int(c9[t, j]), c30=int(c29[t, j]), cl=float(Cv[t, j]),
                    k5=round(float(np.nansum(dr)) * 100, 2), s6=round(float(np.nansum(dr6)) * 100, 2),
                    b6=cpx(4), b30=cpx(28), b60=cpx(58), b90=cpx(88),
